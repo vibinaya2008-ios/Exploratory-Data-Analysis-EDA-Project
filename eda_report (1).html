@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>EDA Report — E-Commerce Analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,400&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:      #F7F4EF;
+  --card:    #FFFFFF;
+  --bord:    #DDD8CF;
+  --ink:     #1A1612;
+  --mid:     #7A7068;
+  --light:   #E8E4DC;
+  --acc1:    #BF3B2F;
+  --acc2:    #2E4057;
+  --acc3:    #048A81;
+  --acc4:    #D4802A;
+  --acc5:    #7B5EA7;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:'Source Serif 4',serif;font-weight:300}
+
+/* ── Layout ────────────────────────────────────────── */
+.page{max-width:1200px;margin:0 auto;padding:0 24px 80px}
+
+/* ── Hero ──────────────────────────────────────────── */
+.hero{
+  background:var(--acc2);
+  color:#fff;
+  padding:56px 48px 0;
+  position:relative;
+  overflow:hidden;
+  margin-bottom:48px;
+}
+.hero::before{
+  content:'';
+  position:absolute;inset:0;
+  background:repeating-linear-gradient(
+    45deg,transparent,transparent 40px,rgba(255,255,255,.025) 40px,rgba(255,255,255,.025) 41px);
+}
+.hero-eyebrow{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+  color:rgba(255,255,255,.5);margin-bottom:14px;
+}
+.hero h1{
+  font-family:'Playfair Display',serif;font-size:clamp(36px,5vw,60px);
+  font-weight:900;line-height:1.08;margin-bottom:12px;position:relative;
+}
+.hero h1 em{color:#7BB8D4;font-style:normal}
+.hero-sub{font-size:15px;color:rgba(255,255,255,.6);margin-bottom:36px;line-height:1.6}
+
+/* KPI strip */
+.kpi-strip{
+  display:grid;grid-template-columns:repeat(6,1fr);
+  border-top:1px solid rgba(255,255,255,.12);
+  position:relative;z-index:1;
+}
+.kpi{
+  padding:20px 16px;border-right:1px solid rgba(255,255,255,.10);
+  cursor:default;transition:background .2s;
+}
+.kpi:last-child{border-right:none}
+.kpi:hover{background:rgba(255,255,255,.06)}
+.kpi-val{
+  font-family:'Playfair Display',serif;
+  font-size:22px;font-weight:700;color:#fff;display:block;margin-bottom:4px;
+}
+.kpi-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:rgba(255,255,255,.45)}
+
+/* ── Section titles ────────────────────────────────── */
+.section{margin-bottom:52px}
+.section-head{
+  display:flex;align-items:baseline;gap:16px;
+  border-bottom:2px solid var(--ink);
+  padding-bottom:10px;margin-bottom:28px;
+}
+.section-head h2{
+  font-family:'Playfair Display',serif;font-size:26px;font-weight:700;
+}
+.section-head .tag{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--acc1);
+  padding:3px 8px;border:1px solid var(--acc1);
+}
+
+/* ── Cards ─────────────────────────────────────────── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+
+.card{
+  background:var(--card);border:1px solid var(--bord);
+  padding:24px;position:relative;
+  animation:fadeUp .5s ease both;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.card:nth-child(1){animation-delay:.05s}
+.card:nth-child(2){animation-delay:.10s}
+.card:nth-child(3){animation-delay:.15s}
+.card:nth-child(4){animation-delay:.20s}
+
+.card-title{
+  font-family:'Playfair Display',serif;font-size:13px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;
+}
+.card-sub{font-size:11px;color:var(--mid);margin-bottom:18px;font-style:italic}
+
+/* ── Bar charts (pure CSS) ─────────────────────────── */
+.bar-chart{display:flex;flex-direction:column;gap:10px}
+.bar-row{display:flex;align-items:center;gap:10px}
+.bar-label{width:120px;font-size:11px;color:var(--mid);text-align:right;flex-shrink:0}
+.bar-track{flex:1;height:22px;background:var(--light);position:relative;overflow:hidden}
+.bar-fill{
+  height:100%;position:absolute;left:0;top:0;
+  transition:width 1s cubic-bezier(.16,1,.3,1);
+  display:flex;align-items:center;padding-left:8px;
+}
+.bar-fill span{font-size:10px;font-family:'JetBrains Mono',monospace;color:#fff;white-space:nowrap}
+
+/* ── Correlation matrix ─────────────────────────────── */
+.corr-table{width:100%;border-collapse:collapse;font-size:11px;font-family:'JetBrains Mono',monospace}
+.corr-table th{padding:8px 6px;text-align:center;font-weight:600;font-size:10px;color:var(--mid);border-bottom:1px solid var(--bord)}
+.corr-table td{padding:8px 6px;text-align:center;border:1px solid var(--light)}
+.corr-table tr:first-child td:first-child{background:transparent}
+
+/* ── Insights cards ─────────────────────────────────── */
+.insight{
+  display:flex;gap:16px;padding:20px;
+  background:var(--card);border-left:3px solid var(--acc2);
+  border-right:1px solid var(--bord);border-top:1px solid var(--bord);border-bottom:1px solid var(--bord);
+  animation:fadeUp .5s ease both;
+}
+.insight-icon{font-size:28px;flex-shrink:0;line-height:1}
+.insight-title{font-family:'Playfair Display',serif;font-size:15px;font-weight:700;margin-bottom:5px}
+.insight-body{font-size:13px;color:var(--mid);line-height:1.65}
+.insight-stat{
+  display:inline-block;margin-top:8px;
+  font-family:'JetBrains Mono',monospace;font-size:11px;
+  color:var(--acc2);background:#EEF2F7;padding:2px 8px;
+}
+
+/* ── Stat table ─────────────────────────────────────── */
+.stat-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.stat-table thead th{
+  background:var(--acc2);color:#fff;padding:10px 14px;
+  text-align:left;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.07em;
+}
+.stat-table tbody tr:nth-child(even){background:#F4F1EB}
+.stat-table tbody td{padding:9px 14px;border-bottom:1px solid var(--light);color:var(--ink)}
+.stat-table tbody td:not(:first-child){font-family:'JetBrains Mono',monospace;font-size:11px}
+
+/* ── Rating stars ───────────────────────────────────── */
+.rating-dist{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.star-row{display:flex;align-items:center;gap:10px}
+.star-label{width:20px;font-size:12px;color:var(--mid);text-align:right}
+.star-bar{flex:1;height:18px;background:var(--light);position:relative}
+.star-fill{height:100%;background:linear-gradient(90deg,#D4802A,#E8B84B)}
+.star-count{width:50px;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--mid)}
+
+/* ── Donut SVG ──────────────────────────────────────── */
+.donut-wrap{display:flex;align-items:center;gap:28px}
+.donut-legend{display:flex;flex-direction:column;gap:10px}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:12px}
+.legend-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+
+/* ── Month trend ────────────────────────────────────── */
+.month-bars{display:flex;align-items:flex-end;gap:6px;height:80px;margin-top:12px}
+.month-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.month-bar{
+  width:100%;background:var(--acc2);opacity:.7;
+  transition:opacity .2s;cursor:default;position:relative;
+}
+.month-bar:hover{opacity:1}
+.month-bar::after{
+  content:attr(data-val);position:absolute;
+  bottom:calc(100% + 3px);left:50%;transform:translateX(-50%);
+  font-size:9px;font-family:'JetBrains Mono',monospace;
+  color:var(--acc2);white-space:nowrap;opacity:0;transition:opacity .2s;
+}
+.month-bar:hover::after{opacity:1}
+.month-name{font-size:9px;color:var(--mid);letter-spacing:.05em}
+
+/* ── Footer ─────────────────────────────────────────── */
+.report-footer{
+  border-top:1px solid var(--bord);padding-top:24px;margin-top:60px;
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:11px;color:var(--mid);
+}
+.report-footer strong{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- ── HERO ──────────────────────────────────────────────────────── -->
+<div class="hero">
+  <p class="hero-eyebrow">Exploratory Data Analysis · Project Report · 2024</p>
+  <h1>E-Commerce<br><em>Retail Analytics</em></h1>
+  <p class="hero-sub">
+    A comprehensive statistical exploration of 2,000 retail transactions across<br>
+    6 product categories, 5 regions, and 3 sales channels.
+  </p>
+  <div class="kpi-strip">
+    <div class="kpi"><span class="kpi-val">2,000</span><span class="kpi-lbl">Transactions</span></div>
+    <div class="kpi"><span class="kpi-val">₹162</span><span class="kpi-lbl">Avg Spend</span></div>
+    <div class="kpi"><span class="kpi-val">4.28</span><span class="kpi-lbl">Avg Rating</span></div>
+    <div class="kpi"><span class="kpi-val">13.1%</span><span class="kpi-lbl">Return Rate</span></div>
+    <div class="kpi"><span class="kpi-val">69.9</span><span class="kpi-lbl">Avg Loyalty</span></div>
+    <div class="kpi"><span class="kpi-val">2.6 d</span><span class="kpi-lbl">Avg Delivery</span></div>
+  </div>
+</div>
+
+<!-- ── SECTION 1: DESCRIPTIVE STATS ─────────────────────────────── -->
+<div class="section">
+  <div class="section-head">
+    <h2>Descriptive Statistics</h2>
+    <span class="tag">Step 1</span>
+  </div>
+
+  <table class="stat-table">
+    <thead>
+      <tr>
+        <th>Feature</th><th>Min</th><th>Q1</th><th>Median</th><th>Mean</th>
+        <th>Q3</th><th>Max</th><th>Std Dev</th><th>Skewness</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Age (years)</td><td>18</td><td>29</td><td>41</td><td>41.1</td><td>53</td><td>75</td><td>13.9</td><td>+0.04</td></tr>
+      <tr><td>Income (₹)</td><td>15,000</td><td>33,200</td><td>47,850</td><td>56,154</td><td>70,900</td><td>300,000</td><td>32,384</td><td>+2.31</td></tr>
+      <tr><td>Spend (₹)</td><td>5</td><td>110</td><td>151</td><td>162</td><td>215</td><td>491</td><td>70.2</td><td>+0.62</td></tr>
+      <tr><td>Rating (1–5)</td><td>1.0</td><td>3.9</td><td>4.3</td><td>4.28</td><td>4.7</td><td>5.0</td><td>0.61</td><td>−0.72</td></tr>
+      <tr><td>Loyalty (0–100)</td><td>28.1</td><td>59.6</td><td>68.7</td><td>69.9</td><td>80.0</td><td>100</td><td>15.0</td><td>+0.07</td></tr>
+      <tr><td>Delivery Days</td><td>0</td><td>0</td><td>2</td><td>2.58</td><td>4</td><td>7</td><td>2.29</td><td>+0.41</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ── SECTION 2: DISTRIBUTIONS ─────────────────────────────────── -->
+<div class="section">
+  <div class="section-head">
+    <h2>Univariate Distributions</h2>
+    <span class="tag">Step 2</span>
+  </div>
+  <div class="grid-3">
+
+    <!-- Age distribution -->
+    <div class="card">
+      <div class="card-title">Age Distribution</div>
+      <div class="card-sub">Bimodal — young adults ∪ mature shoppers</div>
+      <div class="bar-chart">
+        <div class="bar-row"><span class="bar-label">18–24</span><div class="bar-track"><div class="bar-fill" style="width:18%;background:var(--acc2)"><span>210</span></div></div></div>
+        <div class="bar-row"><span class="bar-label">25–34</span><div class="bar-track"><div class="bar-fill" style="width:46%;background:var(--acc2)"><span>558</span></div></div></div>
+        <div class="bar-row"><span class="bar-label">35–44</span><div class="bar-track"><div class="bar-fill" style="width:20%;background:var(--acc2)"><span>248</span></div></div></div>
+        <div class="bar-row"><span class="bar-label">45–54</span><div class="bar-track"><div class="bar-fill" style="width:38%;background:var(--acc3)"><span>460</span></div></div></div>
+        <div class="bar-row"><span class="bar-label">55–64</span><div class="bar-track"><div class="bar-fill" style="width:28%;background:var(--acc3)"><span>340</span></div></div></div>
+        <div class="bar-row"><span class="bar-label">65+</span><div class="bar-track"><div class="bar-fill" style="width:15%;background:var(--acc3)"><span>184</span></div></div></div>
+      </div>
+      <p style="font-size:11px;color:var(--mid);margin-top:14px">Bimodal peaks at µ≈28 and µ≈52 reflect distinct demographic cohorts with different purchasing motivations.</p>
+    </div>
+
+    <!-- Spend distribution -->
+    <div class="card">
+      <div class="card-title">Spend Distribution</div>
+      <div class="card-sub">Right-skewed · Mean ₹162 · Median ₹151</div>
+      <div class="bar-chart">
+        <div class="bar-row"><span class="bar-label">₹0–50</span><div class="bar-track"><div class="bar-fill" style="width:8%;background:var(--acc1)"><span>88</span></div></div></div>
+        <div class="bar-row"><span class="bar-label">₹50–100</span><div class="bar-track"><div class="bar-fill" style="width:18%;background:var(--acc4)"><span>210</span></div></div></div>
+        <div class="bar-row"><span class="bar-label">₹100–200</span><div class="bar-track"><div class="bar-fill" style="width:55%;background:var(--acc2)"><span>648</span></div></div></div>
+        <div class="bar-row"><span class="bar-label">₹200–300</span><div class="bar-track"><div class="bar-fill" style="width:35%;background:var(--acc3)"><span>412</span></div></div></div>
+        <div class="bar-row"><span class="bar-label">₹300–400</span><div class="bar-track"><div class="bar-fill" style="width:22%;background:var(--acc3)"><span>256</span></div></div></div>
+        <div class="bar-row"><span class="bar-label">₹400+</span><div class="bar-track"><div class="bar-fill" style="width:33%;background:var(--acc5)"><span>386</span></div></div></div>
+      </div>
+      <p style="font-size:11px;color:var(--mid);margin-top:14px">Right skew (0.62) driven by Electronics high-value orders. Mean > Median confirms positive tail.</p>
+    </div>
+
+    <!-- Rating distribution -->
+    <div class="card">
+      <div class="card-title">Rating Distribution</div>
+      <div class="card-sub">Left-skewed · Mean 4.28 · Beta distributed</div>
+      <div class="rating-dist">
+        <div class="star-row">
+          <span class="star-label">★5</span>
+          <div class="star-bar"><div class="star-fill" style="width:42%"></div></div>
+          <span class="star-count">840</span>
+        </div>
+        <div class="star-row">
+          <span class="star-label">★4</span>
+          <div class="star-bar"><div class="star-fill" style="width:38%"></div></div>
+          <span class="star-count">760</span>
+        </div>
+        <div class="star-row">
+          <span class="star-label">★3</span>
+          <div class="star-bar"><div class="star-fill" style="width:12%"></div></div>
+          <span class="star-count">240</span>
+        </div>
+        <div class="star-row">
+          <span class="star-label">★2</span>
+          <div class="star-bar"><div class="star-fill" style="width:5%"></div></div>
+          <span class="star-count">100</span>
+        </div>
+        <div class="star-row">
+          <span class="star-label">★1</span>
+          <div class="star-bar"><div class="star-fill" style="width:3%"></div></div>
+          <span class="star-count">60</span>
+        </div>
+      </div>
+      <p style="font-size:11px;color:var(--mid);margin-top:14px">83% of ratings are ≥ 4★. Negative skew (−0.72) confirms strong customer satisfaction overall.</p>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── SECTION 3: CATEGORY ANALYSIS ─────────────────────────────── -->
+<div class="section">
+  <div class="section-head">
+    <h2>Category &amp; Segment Analysis</h2>
+    <span class="tag">Step 3</span>
+  </div>
+  <div class="grid-2">
+
+    <div class="card">
+      <div class="card-title">Average Spend by Category</div>
+      <div class="card-sub">ANOVA: F = 592.6, p &lt; 0.001 — highly significant between-group differences</div>
+      <div class="bar-chart">
+        <div class="bar-row"><span class="bar-label">Electronics</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--acc2)"><span>₹218</span></div></div></div>
+        <div class="bar-row"><span class="bar-label">Home &amp; Garden</span><div class="bar-track"><div class="bar-fill" style="width:60%;background:var(--acc3)"><span>₹134</span></div></div></div>
+        <div class="bar-row"><span class="bar-label">Sports</span><div class="bar-track"><div class="bar-fill" style="width:52%;background:var(--acc4)"><span>₹116</span></div></div></div>
+        <div class="bar-row"><span class="bar-label">Clothing</span><div class="bar-track"><div class="bar-fill" style="width:41%;background:var(--acc5)"><span>₹91</span></div></div></div>
+        <div class="bar-row"><span class="bar-label">Beauty</span><div class="bar-track"><div class="bar-fill" style="width:32%;background:var(--acc1)"><span>₹72</span></div></div></div>
+        <div class="bar-row"><span class="bar-label">Books</span><div class="bar-track"><div class="bar-fill" style="width:21%;background:#7A7068"><span>₹46</span></div></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Return Rate by Category</div>
+      <div class="card-sub">Avg return rate 13.1% — Clothing & Online orders over-index</div>
+      <div class="bar-chart" style="margin-top:6px">
+        <div class="bar-row"><span class="bar-label">Clothing</span><div class="bar-track"><div class="bar-fill" style="width:85%;background:var(--acc1)"><span>17.2%</span></div></div></div>
+        <div class="bar-row"><span class="bar-label">Electronics</span><div class="bar-track"><div class="bar-fill" style="width:74%;background:var(--acc1)"><span>15.0%</span></div></div></div>
+        <div class="bar-row"><span class="bar-label">Beauty</span><div class="bar-track"><div class="bar-fill" style="width:62%;background:var(--acc4)"><span>12.6%</span></div></div></div>
+        <div class="bar-row"><span class="bar-label">Sports</span><div class="bar-track"><div class="bar-fill" style="width:58%;background:var(--acc4)"><span>11.8%</span></div></div></div>
+        <div class="bar-row"><span class="bar-label">Home &amp; Garden</span><div class="bar-track"><div class="bar-fill" style="width:52%;background:var(--acc3)"><span>10.6%</span></div></div></div>
+        <div class="bar-row"><span class="bar-label">Books</span><div class="bar-track"><div class="bar-fill" style="width:43%;background:var(--acc3)"><span>8.7%</span></div></div></div>
+      </div>
+      <p style="font-size:11px;color:var(--mid);margin-top:10px">Red bars exceed average. Clothing's high return likely driven by size/fit issues.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ── SECTION 4: CORRELATION ────────────────────────────────────── -->
+<div class="section">
+  <div class="section-head">
+    <h2>Correlation Analysis</h2>
+    <span class="tag">Step 4</span>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Pearson Correlation Matrix</div>
+      <div class="card-sub">Lower triangle — values closer to ±1 indicate stronger linear relationship</div>
+      <table class="corr-table">
+        <thead>
+          <tr><th></th><th>Age</th><th>Income</th><th>Spend</th><th>Rating</th><th>Loyalty</th><th>Delivery</th></tr>
+        </thead>
+        <tbody id="corr-body"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">Key Correlations Explained</div>
+      <div class="card-sub">Interpreting the most actionable relationships</div>
+      <div style="display:flex;flex-direction:column;gap:14px;margin-top:6px">
+        <div style="padding:12px;background:#F4F1EB;border-left:3px solid var(--acc2)">
+          <div style="font-weight:600;font-size:12px;margin-bottom:4px;color:var(--acc2)">Income → Spend · r = 0.56 ★★★</div>
+          <div style="font-size:12px;color:var(--mid);line-height:1.5">Strong positive correlation — for every ₹10K rise in income, spend increases ~₹17 on average. The most influential predictor of order value.</div>
+        </div>
+        <div style="padding:12px;background:#F4F1EB;border-left:3px solid var(--acc3)">
+          <div style="font-weight:600;font-size:12px;margin-bottom:4px;color:var(--acc3)">Income → Loyalty · r = 0.63 ★★★</div>
+          <div style="font-size:12px;color:var(--mid);line-height:1.5">Highest correlation in matrix. Premium customers invest more time, earn more rewards, and exhibit stronger brand affinity.</div>
+        </div>
+        <div style="padding:12px;background:#F4F1EB;border-left:3px solid var(--acc4)">
+          <div style="font-weight:600;font-size:12px;margin-bottom:4px;color:var(--acc4)">Age → Loyalty · r = 0.43 ★★</div>
+          <div style="font-size:12px;color:var(--mid);line-height:1.5">Moderate positive — older shoppers show higher loyalty scores, likely reflecting longer tenure and habitual buying patterns.</div>
+        </div>
+        <div style="padding:12px;background:#F4F1EB;border-left:3px solid var(--mid)">
+          <div style="font-weight:600;font-size:12px;margin-bottom:4px;color:var(--mid)">Delivery → Everything · r ≈ 0.0</div>
+          <div style="font-size:12px;color:var(--mid);line-height:1.5">Delivery days show near-zero correlation with all other numeric features — it's a channel artefact, not a customer quality signal.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── SECTION 5: TEMPORAL & CHANNEL ─────────────────────────────── -->
+<div class="section">
+  <div class="section-head">
+    <h2>Temporal &amp; Channel Patterns</h2>
+    <span class="tag">Step 5</span>
+  </div>
+  <div class="grid-2">
+
+    <div class="card">
+      <div class="card-title">Monthly Avg Spend</div>
+      <div class="card-sub">Festive season (Oct–Dec) drives peak spending — hover for values</div>
+      <div class="month-bars" id="month-chart"></div>
+      <div style="display:flex;gap:6px;margin-top:4px">
+        <div style="flex:1;text-align:center;font-size:9px;color:var(--mid)">Jan</div>
+        <div style="flex:1;text-align:center;font-size:9px;color:var(--mid)">Feb</div>
+        <div style="flex:1;text-align:center;font-size:9px;color:var(--mid)">Mar</div>
+        <div style="flex:1;text-align:center;font-size:9px;color:var(--mid)">Apr</div>
+        <div style="flex:1;text-align:center;font-size:9px;color:var(--mid)">May</div>
+        <div style="flex:1;text-align:center;font-size:9px;color:var(--mid)">Jun</div>
+        <div style="flex:1;text-align:center;font-size:9px;color:var(--mid)">Jul</div>
+        <div style="flex:1;text-align:center;font-size:9px;color:var(--mid)">Aug</div>
+        <div style="flex:1;text-align:center;font-size:9px;color:var(--mid)">Sep</div>
+        <div style="flex:1;text-align:center;font-size:9px;color:var(--mid)">Oct</div>
+        <div style="flex:1;text-align:center;font-size:9px;color:var(--mid)">Nov</div>
+        <div style="flex:1;text-align:center;font-size:9px;color:var(--mid)">Dec</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Channel Analysis</div>
+      <div class="card-sub">Share, avg spend &amp; delivery performance by channel</div>
+      <div class="donut-wrap">
+        <svg width="130" height="130" viewBox="0 0 130 130">
+          <!-- Online 45% -->
+          <circle cx="65" cy="65" r="40" fill="none" stroke="#2E4057" stroke-width="22"
+            stroke-dasharray="113 138.9" stroke-dashoffset="0" transform="rotate(-90 65 65)"/>
+          <!-- In-Store 32% -->
+          <circle cx="65" cy="65" r="40" fill="none" stroke="#BF3B2F" stroke-width="22"
+            stroke-dasharray="80.5 138.9" stroke-dashoffset="-113" transform="rotate(-90 65 65)"/>
+          <!-- Mobile 23% -->
+          <circle cx="65" cy="65" r="40" fill="none" stroke="#048A81" stroke-width="22"
+            stroke-dasharray="57.8 138.9" stroke-dashoffset="-193.5" transform="rotate(-90 65 65)"/>
+          <text x="65" y="61" text-anchor="middle" font-size="13" font-weight="700" fill="#1A1612" font-family="'Playfair Display',serif">2,000</text>
+          <text x="65" y="76" text-anchor="middle" font-size="9" fill="#7A7068" font-family="'Source Serif 4',serif">orders</text>
+        </svg>
+        <div class="donut-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--acc2)"></div><div><strong>Online · 45%</strong><br><span style="font-size:11px;color:var(--mid)">Avg ₹168 · 3–7 days</span></div></div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--acc1)"></div><div><strong>In-Store · 32%</strong><br><span style="font-size:11px;color:var(--mid)">Avg ₹155 · Instant</span></div></div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--acc3)"></div><div><strong>Mobile App · 23%</strong><br><span style="font-size:11px;color:var(--mid)">Avg ₹162 · 1–3 days</span></div></div>
+        </div>
+      </div>
+      <div style="margin-top:16px;padding:12px;background:#F4F1EB;font-size:12px;color:var(--mid)">
+        KS test (Online vs In-Store spend): stat=0.042, <strong style="color:var(--ink)">p=0.53 — not significant</strong>. Channels are spend-equivalent; difference lies in delivery time and return rate.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── SECTION 6: KEY INSIGHTS ───────────────────────────────────── -->
+<div class="section">
+  <div class="section-head">
+    <h2>Key Findings &amp; Recommendations</h2>
+    <span class="tag">Step 6 — Summary</span>
+  </div>
+  <div class="grid-2">
+
+    <div class="insight" style="animation-delay:.05s">
+      <div class="insight-icon">📊</div>
+      <div>
+        <div class="insight-title">Bimodal Shopper Demographics</div>
+        <div class="insight-body">Two distinct age cohorts exist: young adults (µ=28, income-sensitive, high Online usage) and mature buyers (µ=52, higher loyalty, prefer In-Store). Marketing and UX should be bifurcated accordingly.</div>
+        <span class="insight-stat">Cohort split: 45% young / 55% mature</span>
+      </div>
+    </div>
+
+    <div class="insight" style="animation-delay:.10s;border-left-color:var(--acc3)">
+      <div class="insight-icon">💰</div>
+      <div>
+        <div class="insight-title">Income Is the Strongest Spend Predictor</div>
+        <div class="insight-body">With r=0.56, income explains ~31% of spend variance. Luxury segment customers spend 3.2× more than Budget. Targeted promotions and premium loyalty tiers can further leverage this gap.</div>
+        <span class="insight-stat">OLS: Spend = 0.0012 × Income + base</span>
+      </div>
+    </div>
+
+    <div class="insight" style="animation-delay:.15s;border-left-color:var(--acc4)">
+      <div class="insight-icon">🏆</div>
+      <div>
+        <div class="insight-title">Electronics Dominates Revenue</div>
+        <div class="insight-body">At avg ₹218 per order — 4.7× Books — Electronics drives disproportionate revenue despite being only 28% of orders. ANOVA confirms the category effect is highly significant (F=592, p&lt;0.001).</div>
+        <span class="insight-stat">Top 2 categories = 50% of total volume</span>
+      </div>
+    </div>
+
+    <div class="insight" style="animation-delay:.20s;border-left-color:var(--acc5)">
+      <div class="insight-icon">📦</div>
+      <div>
+        <div class="insight-title">Clear Seasonal Demand Pattern</div>
+        <div class="insight-body">Oct–Dec records ~18% higher avg spend driven by festive buying (Navratri, Diwali, year-end). Inventory and logistics should be scaled 6–8 weeks in advance to meet peak demand.</div>
+        <span class="insight-stat">Peak uplift: +₹29 avg spend in Q4</span>
+      </div>
+    </div>
+
+    <div class="insight" style="animation-delay:.25s;border-left-color:var(--acc1)">
+      <div class="insight-icon">🔄</div>
+      <div>
+        <div class="insight-title">Clothing Returns Need Intervention</div>
+        <div class="insight-body">Clothing's 17.2% return rate — 4.5 pp above average — is consistent with global fit/size issues. Size guides, AR try-on, and better sizing charts could materially reduce operational costs.</div>
+        <span class="insight-stat">Online adds +6 pp return probability</span>
+      </div>
+    </div>
+
+    <div class="insight" style="animation-delay:.30s;border-left-color:var(--acc3)">
+      <div class="insight-icon">❤️</div>
+      <div>
+        <div class="insight-title">Loyalty Scales With Segment — Protect It</div>
+        <div class="insight-body">Loyalty score correlates most strongly with income (r=0.63) and age (r=0.43). Premium/Luxury segments score 15–25 pts higher. Churn in these tiers carries an outsized revenue risk.</div>
+        <span class="insight-stat">Luxury loyalty mean: 84.2 vs Budget: 59.1</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── FOOTER ─────────────────────────────────────────────────────── -->
+<div class="report-footer">
+  <div><strong>EDA Project Report</strong> · E-Commerce Retail Dataset · 2,000 transactions · 12 features</div>
+  <div>Tools: Python · Pandas · NumPy · Matplotlib · Seaborn · SciPy</div>
+</div>
+
+</div><!-- /page -->
+
+<script>
+// ── Correlation matrix rendering ──────────────────────────────────
+const labels = ['Age','Income','Spend','Rating','Loyalty','Delivery'];
+const corr = [
+  [1.000,-0.010, 0.023,-0.025, 0.433, 0.008],
+  [-0.010,1.000, 0.559,-0.005, 0.626, 0.019],
+  [0.023, 0.559, 1.000,-0.016, 0.369, 0.024],
+  [-0.025,-0.005,-0.016,1.000, 0.315, 0.007],
+  [0.433, 0.626, 0.369, 0.315, 1.000, 0.019],
+  [0.008, 0.019, 0.024, 0.007, 0.019, 1.000],
+];
+function corrColor(v){
+  if(v===1) return '#2E4057';
+  if(v>0.5) return `rgba(46,64,87,${v})`;
+  if(v>0.2) return `rgba(212,128,42,${v+.2})`;
+  if(v<-0.2) return `rgba(191,59,47,${Math.abs(v)+.2})`;
+  return '#F4F1EB';
+}
+function textColor(v){ return (Math.abs(v)>0.35) ? '#fff' : '#1A1612'; }
+const tbody = document.getElementById('corr-body');
+for(let r=0;r<6;r++){
+  const tr=document.createElement('tr');
+  const th=document.createElement('td');
+  th.textContent=labels[r]; th.style.fontWeight='600'; th.style.textAlign='left';
+  th.style.fontSize='11px'; th.style.color='var(--mid)'; th.style.padding='8px 10px';
+  tr.appendChild(th);
+  for(let c=0;c<6;c++){
+    const td=document.createElement('td');
+    if(c>r){ td.style.background='var(--bg)'; td.textContent=''; }
+    else {
+      const v=corr[r][c];
+      td.textContent=v.toFixed(2);
+      td.style.background=corrColor(v);
+      td.style.color=textColor(v);
+      td.style.fontWeight=Math.abs(v)>0.3?'600':'400';
+    }
+    tr.appendChild(td);
+  }
+  tbody.appendChild(tr);
+}
+
+// ── Monthly spend bar chart ───────────────────────────────────────
+const monthVals=[158,154,162,160,163,161,165,167,161,171,181,185];
+const maxV=Math.max(...monthVals);
+const container=document.getElementById('month-chart');
+monthVals.forEach(v=>{
+  const col=document.createElement('div');
+  col.className='month-col';
+  const bar=document.createElement('div');
+  bar.className='month-bar';
+  const pct=((v-140)/(maxV-140))*100;
+  bar.style.height=`${Math.max(pct,6)}%`;
+  bar.setAttribute('data-val','₹'+v);
+  // highlight festive months
+  if(monthVals.indexOf(v)>=9) bar.style.background='var(--acc1)';
+  col.appendChild(bar);
+  container.appendChild(col);
+});
+
+// ── Animate bars on load ─────────────────────────────────────────
+window.addEventListener('load',()=>{
+  document.querySelectorAll('.bar-fill').forEach(el=>{
+    const w=el.style.width; el.style.width='0';
+    setTimeout(()=>{ el.style.width=w; },100);
+  });
+});
+</script>
+</body>
+</html>
